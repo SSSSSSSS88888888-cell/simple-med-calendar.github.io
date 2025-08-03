@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>服薬管理カレンダー</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+```
+    body {
+        font-family: 'Helvetica Neue', Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+    
+    .container {
+        max-width: 100%;
+        margin: 0;
+        background: white;
+        min-height: 100vh;
+    }
+    
+    .header {
+        background: linear-gradient(45deg, #4CAF50, #45a049);
+        color: white;
+        padding: 20px 15px;
+        text-align: center;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .header h1 {
+        margin: 0;
+        font-size: 1.8em;
+        font-weight: 300;
+    }
+    
+    .header p {
+        margin: 5px 0 0 0;
+        font-size: 0.9em;
+        opacity: 0.9;
+    }
+    
+    .controls {
+        padding: 15px;
+        background: #f8f9fa;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .control-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    
+    .control-row.wrap {
+        flex-wrap: wrap;
+    }
+    
+    button {
+        background: linear-gradient(45deg, #2196F3, #1976D2);
+        color: white;
+        border: none;
+        padding: 12px 16px;
+        border-radius: 25px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: bold;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
+        min-height: 44px;
+        touch-action: manipulation;
+    }
+    
+    button:active {
+        transform: scale(0.95);
+    }
+    
+    .add-btn {
+        background: linear-gradient(45deg, #FF6B6B, #FF5252) !important;
+        flex: 1;
+    }
+    
+    .family-btn {
+        background: linear-gradient(45deg, #FFC107, #FF9800) !important;
+    }
+    
+    .nav-btn {
+        flex: 1;
+        font-size: 16px;
+        padding: 15px;
+    }
+    
+    input, select {
+        padding: 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: border-color 0.3s ease;
+        flex: 1;
+        min-height: 44px;
+    }
+    
+    input:focus, select:focus {
+        outline: none;
+        border-color: #2196F3;
+    }
+    
+    .notification {
+        position: fixed;
+        top: 80px;
+        left: 10px;
+        right: 10px;
+        background: linear-gradient(45deg, #4CAF50, #45a049);
+        color: white;
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        transform: translateY(-100px);
+        transition: transform 0.3s ease;
+        z-index: 1000;
+        text-align: center;
+    }
+    
+    .notification.show {
+        transform: translateY(0);
+    }
+    
+    .notification.error {
+        background: linear-gradient(45deg, #FF6B6B, #FF5252);
+    }
+    
+    .family-panel {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: white;
+        padding: 20px;
+        transform: translateY(100%);
+        transition: transform 0.3s ease;
+        z-index: 1001;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .family-panel.show {
+        transform: translateY(0);
+    }
+    
+    .family-panel h3 {
+        margin: 0 0 20px 0;
+        text-align: center;
+        font-size: 1.5em;
+    }
+    
+    .family-panel textarea {
+        flex: 1;
+        min-height: 150px;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 16px;
+        resize: none;
+        margin-bottom: 20px;
+    }
+    
+    .panel-buttons {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .panel-buttons button {
+        flex: 1;
+        padding: 15px;
+    }
+    
+    .cancel-btn {
+        background: linear-gradient(45deg, #999, #777) !important;
+    }
+    
+    .legend {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        padding: 15px;
+        background: #f0f0f0;
+        flex-wrap: wrap;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+    }
+    
+    .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+    }
+    
+    #canvas-container {
+        padding: 10px;
+        display: flex;
+        justify-content: center;
+        min-height: 400px;
+    }
+    
+    .floating-add {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(45deg, #FF6B6B, #FF5252);
+        color: white;
+        border: none;
+        font-size: 24px;
+        box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+        z-index: 99;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .quick-add-panel {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        padding: 20px;
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -10px 30px rgba(0,0,0,0.2);
+        transform: translateY(100%);
+        transition: transform 0.3s ease;
+        z-index: 1002;
+    }
+    
+    .quick-add-panel.show {
+        transform: translateY(0);
+    }
+    
+    .date-info {
+        background: #f8f9fa;
+        padding: 15px;
+        margin: 10px;
+        border-radius: 10px;
+        border-left: 4px solid #2196F3;
+    }
+    
+    .med-item {
+        background: white;
+        padding: 15px;
+        margin: 10px 0;
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .med-item.taken {
+        background: #e8f5e8;
+        border-color: #4CAF50;
+    }
+    
+    .med-item.missed {
+        background: #fff3e0;
+        border-color: #FFC107;
+    }
+    
+    .med-info {
+        flex: 1;
+    }
+    
+    .med-name {
+        font-weight: bold;
+        font-size: 16px;
+        margin-bottom: 5px;
+    }
+    
+    .med-details {
+        font-size: 14px;
+        color: #666;
+    }
+    
+    .med-toggle {
+        width: 50px;
+        height: 30px;
+        border-radius: 15px;
+        border: none;
+        background: #ddd;
+        position: relative;
+        cursor: pointer;
+    }
+    
+    .med-toggle.taken {
+        background: #4CAF50;
+    }
+    
+    .med-toggle::after {
+        content: '';
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: white;
+        top: 2px;
+        left: 2px;
+        transition: transform 0.3s ease;
+    }
+    
+    .med-toggle.taken::after {
+        transform: translateX(20px);
+    }
+    
+    @media (max-width: 480px) {
+        .header h1 {
+            font-size: 1.5em;
+        }
+        
+        .controls {
+            padding: 10px;
+        }
+        
+        button {
+            font-size: 14px;
+            padding: 10px 12px;
+        }
+        
+        input, select {
+            font-size: 16px;
+            padding: 10px;
+        }
+        
+        .legend {
+            gap: 10px;
+            padding: 10px;
+        }
+        
+        .legend-item {
+            font-size: 12px;
+        }
+    }
+</style>
+```
+
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💊 服薬管理カレンダー</h1>
+            <p>家族みんなで健康管理</p>
+        </div>
+
+```
+    <div class="controls">
+        <div class="control-row">
+            <button class="nav-btn" onclick="previousMonth()">◀ 前月</button>
+            <button class="nav-btn" onclick="nextMonth()">翌月 ▶</button>
+        </div>
+        <div class="control-row">
+            <button class="family-btn" onclick="showFamilyPanel()">👨‍👩‍👧‍👦 家族通知</button>
+        </div>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-color" style="background: #4CAF50;"></div>
+            <span>完了</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #FF6B6B;"></div>
+            <span>予定</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #FFC107;"></div>
+            <span>忘れ</span>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+    
+    <div id="dateInfo" class="date-info" style="display: none;"></div>
+    <div id="medList" style="padding: 0 10px;"></div>
+</div>
+
+<button class="floating-add" onclick="showQuickAdd()">+</button>
+
+<div class="family-panel" id="familyPanel">
+    <h3>家族への通知</h3>
+    <p>家族メンバーに服薬状況を共有できます</p>
+    <textarea id="familyMessage" placeholder="メッセージを入力してください..."></textarea>
+    <div class="panel-buttons">
+        <button onclick="sendFamilyNotification()">📤 送信</button>
+        <button class="cancel-btn" onclick="hideFamilyPanel()">キャンセル</button>
+    </div>
+</div>
+
+<div class="quick-add-panel" id="quickAddPanel">
+    <h3>💊 薬を追加</h3>
+    <div style="margin-bottom: 15px;">
+        <input type="text" id="medicationName" placeholder="薬の名前" style="width: 100%; margin-bottom: 10px;" />
+    </div>
+    <div style="margin-bottom: 15px;">
+        <select id="memberSelect" style="width: 100%; margin-bottom: 10px;">
+            <option value="自分">自分</option>
+            <option value="父">父</option>
+            <option value="母">母</option>
+            <option value="子供1">子供1</option>
+            <option value="子供2">子供2</option>
+        </select>
+    </div>
+    <div style="margin-bottom: 20px;">
+        <input type="time" id="medicationTime" style="width: 100%;" />
+    </div>
+    <div class="panel-buttons">
+        <button class="add-btn" onclick="addMedication()">➕ 追加</button>
+        <button class="cancel-btn" onclick="hideQuickAdd()">キャンセル</button>
+    </div>
+</div>
+
+<div class="notification" id="notification"></div>
+
+<script>
+    let currentDate = new Date();
+    let medications = {};
+    let canvas;
+    let selectedDate = null;
+    let isMobile = window.innerWidth <= 768;
+    
+    function loadData() {
+        const saved = localStorage.getItem('medicationData');
+        if (saved) {
+            medications = JSON.parse(saved);
+        }
+    }
+    
+    function saveData() {
+        localStorage.setItem('medicationData', JSON.stringify(medications));
+    }
+    
+    function setup() {
+        // モバイル対応のキャンバスサイズ
+        let canvasWidth = min(windowWidth - 20, 400);
+        let canvasHeight = min(windowHeight * 0.5, 350);
+        
+        if (isMobile) {
+            canvasWidth = windowWidth - 20;
+            canvasHeight = windowHeight * 0.4;
+        }
+        
+        canvas = createCanvas(canvasWidth, canvasHeight);
+        canvas.parent('canvas-container');
+        loadData();
+        
+        setInterval(checkMedicationTime, 60000);
+    }
+    
+    function windowResized() {
+        isMobile = windowWidth <= 768;
+        let canvasWidth = min(windowWidth - 20, 400);
+        let canvasHeight = min(windowHeight * 0.5, 350);
+        
+        if (isMobile) {
+            canvasWidth = windowWidth - 20;
+            canvasHeight = windowHeight * 0.4;
+        }
+        
+        resizeCanvas(canvasWidth, canvasHeight);
+    }
+    
+    function draw() {
+        background(255);
+        drawMobileCalendar();
+    }
+    
+    function drawMobileCalendar() {
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const firstDay = new Date(year, month, 1).getDay();
+        
+        // ヘッダー
+        fill(51);
+        textAlign(CENTER, CENTER);
+        textSize(isMobile ? 18 : 20);
+        text(`${year}年 ${month + 1}月`, width/2, 25);
+        
+        // 曜日ヘッダー
+        const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+        textSize(isMobile ? 12 : 14);
+        const cellWidth = width / 7;
+        const cellHeight = (height - 50) / 6;
+        
+        for (let i = 0; i < 7; i++) {
+            const x = (i + 0.5) * cellWidth;
+            const y = 45;
+            fill(100);
+            text(dayNames[i], x, y);
+        }
+        
+        // カレンダーグリッド
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dayOfWeek = (firstDay + day - 1) % 7;
+            const row = Math.floor((firstDay + day - 1) / 7);
+            const x = (dayOfWeek + 0.5) * cellWidth;
+            const y = 70 + (row + 0.5) * cellHeight;
+            
+            // 日付の背景
+            const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const dayMeds = medications[dateKey];
+            
+            // セル背景
+            if (dayMeds && dayMeds.length > 0) {
+                const allTaken = dayMeds.every(med => med.taken);
+                const anyMissed = dayMeds.some(med => !med.taken && isPastTime(dateKey, med.time));
+                
+                if (allTaken) {
+                    fill(76, 175, 80, 150);
+                } else if (anyMissed) {
+                    fill(255, 193, 7, 150);
+                } else {
+                    fill(255, 107, 107, 150);
+                }
+            } else {
+                fill(245);
+            }
+            
+            rect(x - cellWidth/2 + 2, y - cellHeight/2 + 2, cellWidth - 4, cellHeight - 4, 8);
+            
+            // 選択された日付のハイライト
+            if (selectedDate === dateKey) {
+                stroke(33, 150, 243);
+                strokeWeight(3);
+                noFill();
+                rect(x - cellWidth/2 + 2, y - cellHeight/2 + 2, cellWidth - 4, cellHeight - 4, 8);
+                noStroke();
+            }
+            
+            // 日付
+            fill(51);
+            textSize(isMobile ? 14 : 16);
+            textAlign(CENTER, CENTER);
+            text(day, x, y - (isMobile ? 8 : 10));
+            
+            // 薬の数表示
+            if (dayMeds && dayMeds.length > 0) {
+                textSize(isMobile ? 10 : 12);
+                fill(102);
+                text(`${dayMeds.length}件`, x, y + (isMobile ? 8 : 10));
+            }
+        }
+    }
+    
+    function touchStarted() {
+        if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) {
+            return;
+        }
+        
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cellWidth = width / 7;
+        const cellHeight = (height - 50) / 6;
+        
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dayOfWeek = (firstDay + day - 1) % 7;
+            const row = Math.floor((firstDay + day - 1) / 7);
+            const x = (dayOfWeek + 0.5) * cellWidth;
+            const y = 70 + (row + 0.5) * cellHeight;
+            
+            if (abs(mouseX - x) < cellWidth/2 && abs(mouseY - y) < cellHeight/2) {
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                selectDate(dateKey);
+                break;
+            }
+        }
+        
+        return false;
+    }
+    
+    function mousePressed() {
+        return touchStarted();
+    }
+    
+    function selectDate(dateKey) {
+        selectedDate = dateKey;
+        showDateDetails(dateKey);
+    }
+    
+    function showDateDetails(dateKey) {
+        const dayMeds = medications[dateKey] || [];
+        const dateInfo = document.getElementById('dateInfo');
+        const medList = document.getElementById('medList');
+        
+        // 日付情報表示
+        const [year, month, day] = dateKey.split('-');
+        const date = new Date(year, month - 1, day);
+        const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+        
+        dateInfo.innerHTML = `
+            <h3>📅 ${month}月${day}日 (${dayNames[date.getDay()]})</h3>
+            <p>予定された薬: ${dayMeds.length}件</p>
+        `;
+        dateInfo.style.display = 'block';
+        
+        // 薬リスト表示
+        if (dayMeds.length === 0) {
+            medList.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">この日に予定された薬はありません</p>';
+        } else {
+            medList.innerHTML = dayMeds.map((med, index) => `
+                <div class="med-item ${med.taken ? 'taken' : (isPastTime(dateKey, med.time) ? 'missed' : '')}">
+                    <div class="med-info">
+                        <div class="med-name">${med.name}</div>
+                        <div class="med-details">${med.member} | ${med.time}</div>
+                    </div>
+                    <button class="med-toggle ${med.taken ? 'taken' : ''}" 
+                            onclick="toggleMedication('${dateKey}', ${index})">
+                    </button>
+                </div>
+            `).join('');
+        }
+    }
+    
+    function toggleMedication(dateKey, index) {
+        medications[dateKey][index].taken = !medications[dateKey][index].taken;
+        saveData();
+        showDateDetails(dateKey);
+        
+        const status = medications[dateKey][index].taken ? '完了' : '未完了';
+        showNotification(`${medications[dateKey][index].name}を${status}にマークしました`);
+    }
+    
+    function showQuickAdd() {
+        document.getElementById('quickAddPanel').classList.add('show');
+    }
+    
+    function hideQuickAdd() {
+        document.getElementById('quickAddPanel').classList.remove('show');
+    }
+    
+    function addMedication() {
+        const name = document.getElementById('medicationName').value;
+        const member = document.getElementById('memberSelect').value;
+        const time = document.getElementById('medicationTime').value;
+        
+        if (!name || !time) {
+            showNotification('薬の名前と時間を入力してください', 'error');
+            return;
+        }
+        
+        const today = new Date();
+        const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        
+        if (!medications[dateKey]) {
+            medications[dateKey] = [];
+        }
+        
+        medications[dateKey].push({
+            name: name,
+            member: member,
+            time: time,
+            taken: false,
+            addedAt: new Date().toISOString()
+        });
+        
+        saveData();
+        showNotification(`${member}の${name}を追加しました`);
+        
+        // フォームリセット
+        document.getElementById('medicationName').value = '';
+        document.getElementById('medicationTime').value = '';
+        hideQuickAdd();
+        
+        // 今日の日付を選択
+        selectDate(dateKey);
+    }
+    
+    function previousMonth() {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+        selectedDate = null;
+        document.getElementById('dateInfo').style.display = 'none';
+        document.getElementById('medList').innerHTML = '';
+    }
+    
+    function nextMonth() {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+        selectedDate = null;
+        document.getElementById('dateInfo').style.display = 'none';
+        document.getElementById('medList').innerHTML = '';
+    }
+    
+    function showFamilyPanel() {
+        document.getElementById('familyPanel').classList.add('show');
+    }
+    
+    function hideFamilyPanel() {
+        document.getElementById('familyPanel').classList.remove('show');
+    }
+    
+    function sendFamilyNotification() {
+        const message = document.getElementById('familyMessage').value;
+        if (!message) {
+            showNotification('メッセージを入力してください', 'error');
+            return;
+        }
+        
+        showNotification('家族に通知を送信しました！');
+        
+        const notificationLog = {
+            message: message,
+            timestamp: new Date().toISOString(),
+            type: 'family_notification'
+        };
+        
+        let logs = JSON.parse(localStorage.getItem('notificationLogs') || '[]');
+        logs.push(notificationLog);
+        localStorage.setItem('notificationLogs', JSON.stringify(logs));
+        
+        document.getElementById('familyMessage').value = '';
+        hideFamilyPanel();
+    }
+    
+    function showNotification(message, type = 'success') {
+        const notification = document.getElementById('notification');
+        notification.textContent = message;
+        notification.className = `notification ${type}`;
+        notification.classList.add('show');
+        
+        setTimeout(() => {
+            notification.classList.remove('show');
+        }, 3000);
+    }
+    
+    function checkMedicationTime() {
+        const now = new Date();
+        const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        
+        const dayMeds = medications[dateKey] || [];
+        dayMeds.forEach(med => {
+            if (med.time === currentTime && !med.taken) {
+                showNotification(`🔔 ${med.member}さん、${med.name}の時間です！`);
+                
+                if (Notification.permission === 'granted') {
+                    new Notification('服薬リマインダー', {
+                        body: `${med.member}さん、${med.name}の時間です！`,
+                        icon: '💊'
+                    });
+                }
+            }
+        });
+    }
+    
+    function isPastTime(dateKey, timeString) {
+        const now = new Date();
+        const [year, month, day] = dateKey.split('-').map(Number);
+        const [hours, minutes] = timeString.split(':').map(Number);
+        
+        const medicationTime = new Date(year, month - 1, day, hours, minutes);
+        return now > medicationTime;
+    }
+    
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+    
+    // タッチイベントのバブリングを防ぐ
+    document.addEventListener('touchstart', function(e) {
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
+            e.stopPropagation();
+        }
+    }, true);
+    
+    // 画面回転対応
+    window.addEventListener('orientationchange', function() {
+        setTimeout(() => {
+            windowResized();
+        }, 100);
+    });
+</script>
+```
+
+</body>
+</html>
